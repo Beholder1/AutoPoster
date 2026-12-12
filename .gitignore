@@ -13,6 +13,11 @@ __pycache__/
 *.pyc
 *.exe
 
+### PyInstaller ###
+build-main/
+dist-main/
+build-main.log
+
 ### Konfiguracja lokalna (adres API, token sesji, ustawienia per maszyna) ###
 api_url.txt
 session.txt

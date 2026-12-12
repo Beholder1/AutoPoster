@@ -10,6 +10,7 @@ class EditProduct:
         root.title("Edytuj produkt")
         self.product = product
         whole_product = db.find_product_by_name(self.product)
+        category_names = [i[0] for i in db.fetch("categories", "category")]
 
         def update_product():
             self.db.update("product", "productName", entry1.get(), "productName", self.product)
@@ -20,10 +21,7 @@ class EditProduct:
             label1 = tk.Label(frame1, text="Kategoria " + str(self.counter) + ":", background="white",
                               foreground="black", font=('Verdana', 12))
             label1.grid(row=3 + self.counter, column=0)
-            l1 = []
-            for i in db.fetch("categories", "category"):
-                l1.append(i[0])
-            entry5 = ttk.Combobox(frame1, state="readonly", values=l1)
+            entry5 = ttk.Combobox(frame1, state="readonly", values=category_names)
             entry5.grid(row=3 + self.counter, column=2)
             button1 = tk.Button(frame1, text="Dodaj")
             button1.configure(command=lambda: execute_adding(button1, entry5, label1))
@@ -101,10 +99,7 @@ class EditProduct:
             label = ttk.Label(frame1, text="Kategoria " + str(self.counter) + ":", background="white",
                               foreground="black", font=('Verdana', 12))
             label.grid(row=3 + self.counter, column=0)
-            l1 = []
-            for i in db.fetch("categories", "category"):
-                l1.append(i[0])
-            entry4 = ttk.Combobox(frame1, state="readonly", values=l1)
+            entry4 = ttk.Combobox(frame1, state="readonly", values=category_names)
             entry4.grid(row=3 + self.counter, column=2)
             button = tk.Button(frame1, text="Edytuj",
                                command=lambda c=category[0], e=entry4: db.update_category(db.find_category(e.get()),

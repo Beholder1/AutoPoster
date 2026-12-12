@@ -2,8 +2,8 @@ import base64
 import json
 import os
 import sys
+import shutil
 import tempfile
-from contextlib import contextmanager
 
 import requests
 
@@ -54,6 +54,7 @@ class Api:
         self._script_products = None  # cache: produkty z categoryIds/imageIds
         self._categories = None       # cache: wspolny slownik (id, name)
         self._tmp_dir = None
+        self._image_paths = {}        # cache: id produktu -> sciezki pobranych zdjec
 
     # --- HTTP ---
 
@@ -79,6 +80,7 @@ class Api:
     def _invalidate(self):
         self._script_accounts = None
         self._script_products = None
+        self._image_paths = {}
 
     # --- logowanie / sesja ---
 
@@ -171,8 +173,6 @@ class Api:
         raise RuntimeError(f"Nie ma konta o nazwie: {name}")
 
     def getA(self, column, name):
-        if column == "profile":
-            return self.get_or_create_profile(name, "")
         return self._account_by_name(name)[column]
 
     def insert(self, email, password, name, profile):
@@ -318,6 +318,8 @@ class Api:
 
     def find_all_images_by_product(self, product):
         product_id = self._product_by_name(product)["id"]
+        if product_id in self._image_paths:
+            return self._image_paths[product_id]
         images = self._get(f"/api/products/{product_id}/images").json()["images"]
         if self._tmp_dir is None:
             self._tmp_dir = tempfile.mkdtemp(prefix="autoposter_img_")
@@ -328,16 +330,11 @@ class Api:
                 with open(path, "wb") as f:
                     f.write(base64.b64decode(image["url"]))
             paths.append((path,))
+        self._image_paths[product_id] = paths
         return paths
 
     def count_all_images_by_product(self, product_name):
         return len(self._product_by_name(product_name)["imageIds"])
-
-    def delete_all_images_by_product(self, product):
-        pass  # DELETE /api/products usuwa zdjecia po stronie backendu
-
-    def delete_all_categories_for_products_by_product(self, product):
-        pass  # jw. — obsluguje to backend przy usuwaniu produktu
 
     # --- generyczne metody uzywane przez strony UI ---
 
@@ -385,9 +382,7 @@ class Api:
             raise RuntimeError(f"Nieznana tabela: {table}")
         self._invalidate()
 
-    @contextmanager
-    def transaction(self):
-        yield  # operacje ida pojedynczymi wywolaniami API
-
     def close(self):
         self.http.close()
+        if self._tmp_dir is not None:
+            shutil.rmtree(self._tmp_dir, ignore_errors=True)

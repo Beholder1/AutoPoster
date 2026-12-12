@@ -44,15 +44,13 @@ class HomePage:
         iterations.grid(row=4, column=1, sticky="w")
 
         def choose_next_step(skip_choosing_accounts: bool):
-            if skip_choosing_accounts:
-                accounts = []
-                for i in db.fetch("parts", "name"):
-                    accounts.append(i[0])
+            def choose_products(accounts):
                 chooseProducts.ChooseProducts(db, int(iterations.get()), var1.get(), var2.get(), accounts)
+
+            if skip_choosing_accounts:
+                choose_products([i[0] for i in db.fetch("parts", "name")])
             else:
-                chooseAccounts.ChooseAccounts(db, int(iterations.get()), var1.get(),
-                                              var2.get(),
-                                              int(number_of_accounts.get()))
+                chooseAccounts.ChooseAccounts(db, int(number_of_accounts.get()), choose_products)
 
         run_button = tk.Button(self.home_page, background=menu_color, width=8, text="Uruchom",
                               activebackground=active_color, relief=tk.SOLID, borderwidth=1,

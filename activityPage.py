@@ -25,14 +25,13 @@ class ActivityPage:
         number_of_posts.grid(row=2, column=1, sticky="w")
 
         def choose_next_step(skip_choosing_accounts: bool):
-            if skip_choosing_accounts:
-                accounts = []
-                for i in db.fetch("parts", "name"):
-                    accounts.append(i[0])
+            def run(accounts):
                 activityScript.ActivityScript(db, accounts, int(number_of_posts.get()))
+
+            if skip_choosing_accounts:
+                run([i[0] for i in db.fetch("parts", "name")])
             else:
-                chooseAccounts.ChooseAccountsForActivity(db, int(number_of_accounts.get()),
-                                                         int(number_of_posts.get()))
+                chooseAccounts.ChooseAccounts(db, int(number_of_accounts.get()), run)
 
         run_button = tk.Button(self.activity_page, background=menu_color, width=8, text="Uruchom",
                                activebackground=active_color, relief=tk.SOLID, borderwidth=1,

@@ -26,18 +26,9 @@ class Main:
         style.configure('TLabel', background="white", foreground=font_color, font=('Verdana', 12))
         style.configure('TCheckbutton', background="white")
 
-        def raise_frame(frame_to_raise):
-            frame_to_raise.tkraise()
-
         def update_combo(combo, table, column, edit_combo):
-            if table == "product":
-                db.delete_all_images_by_product(combo.get())
-                db.delete_all_categories_for_products_by_product(combo.get())
             db.remove(table, column, combo.get())
-            li = []
-            for i in db.fetch(table, column):
-                li.append(i[0])
-            li.sort()
+            li = sorted(i[0] for i in db.fetch(table, column))
             combo.config(value=li)
             combo.set('')
             edit_combo.config(value=li)
@@ -53,19 +44,18 @@ class Main:
         # DODAJ
         frame2a = tk.Frame(frame2, bg="white", relief=tk.RIDGE, borderwidth=1)
         frame2a.grid(row=0, column=0, pady=5, padx=5)
-        # frame2a.grid_propagate(False)
         ttk.Label(frame2a, text="Dodaj", foreground=menu_color).grid(row=0, column=0, sticky="w")
         ttk.Label(frame2a, text="Nazwa: ").grid(row=1, column=0)
-        name = ttk.Entry(frame2a, textvariable=tk.StringVar())
+        name = ttk.Entry(frame2a)
         name.grid(row=1, column=1)
         ttk.Label(frame2a, text="E-mail: ").grid(row=2, column=0)
-        email = ttk.Entry(frame2a, textvariable=tk.StringVar())
+        email = ttk.Entry(frame2a)
         email.grid(row=2, column=1)
         ttk.Label(frame2a, text="Hasło: ").grid(row=3, column=0)
-        password = ttk.Entry(frame2a, textvariable=tk.StringVar())
+        password = ttk.Entry(frame2a)
         password.grid(row=3, column=1)
         ttk.Label(frame2a, text="Profil: ").grid(row=4, column=0)
-        profile_entry = ttk.Entry(frame2a, textvariable=tk.StringVar())
+        profile_entry = ttk.Entry(frame2a)
         profile_entry.grid(row=4, column=1)
         button = tk.Button(frame2a, width=8, background=menu_color, activebackground=active_color, relief=tk.SOLID,
                            borderwidth=1,
@@ -77,10 +67,7 @@ class Main:
         frame2b.grid(row=1, column=0, pady=5, padx=5)
         ttk.Label(frame2b, text="Edytuj", foreground=menu_color).grid(row=0, column=0, sticky="w")
         ttk.Label(frame2b, text="Nazwa: ").grid(row=1, column=0)
-        l5 = []
-        for i in db.fetch("parts", "name"):
-            l5.append(i[0])
-        l5.sort()
+        l5 = sorted(i[0] for i in db.fetch("parts", "name"))
         comboAE = ttk.Combobox(frame2b, state="readonly", values=l5)
         comboAE.grid(row=1, column=1)
         button = tk.Button(frame2b, width=8, background=menu_color, activebackground=active_color, relief=tk.SOLID,
@@ -106,17 +93,9 @@ class Main:
         # DODAJ
         self.image_names = []
 
-        def addImage(frame, button):
-            i = 4
+        def addImage():
             self.image_names = filedialog.askopenfilenames(initialdir="/", title="Wybierz zdjęcia", filetypes=[
                 ("Obrazy", ".bmp .tif .tiff .png .gif .jpg .jpeg .jfif .pjpeg .pjp .webp")])
-            # for name in self.imageNames:
-            #     button.grid(row=i+1, column=1)
-            #     label = tk.Label(frame, text=name)
-            #     label.grid(row=i, column=2)
-            #     deleteButton = tk.Button(frame, width=8, background=menu_color, text="Usuń")
-            #     deleteButton.grid(row=i, column=3)
-            #     i+=1
 
         def addProduct(product, title, price, desc, category):
             db.create_product(product, title, price, desc, [category], self.image_names)
@@ -125,10 +104,10 @@ class Main:
         frame3a.grid(row=0, column=0, pady=5, padx=5)
         ttk.Label(frame3a, text="Dodaj", foreground=menu_color).grid(row=0, column=0, sticky="w")
         ttk.Label(frame3a, text="Produkt: ").grid(row=1, column=0)
-        product = ttk.Entry(frame3a, textvariable=tk.StringVar())
+        product = ttk.Entry(frame3a)
         product.grid(row=1, column=1)
         ttk.Label(frame3a, text="Tytuł: ").grid(row=2, column=0)
-        title = ttk.Entry(frame3a, textvariable=tk.StringVar())
+        title = ttk.Entry(frame3a)
         title.grid(row=2, column=1)
         ttk.Label(frame3a, text="Cena: ").grid(row=3, column=0)
 
@@ -139,17 +118,15 @@ class Main:
         price = ttk.Entry(frame3a, textvariable=tk.IntVar(), validate="key", validatecommand=(vcmd, '%S'))
         price.grid(row=3, column=1)
         ttk.Label(frame3a, text="Opis: ").grid(row=4, column=0)
-        desc = ttk.Entry(frame3a, textvariable=tk.StringVar())
+        desc = ttk.Entry(frame3a)
         desc.grid(row=4, column=1)
         ttk.Label(frame3a, text="Kategoria: ").grid(row=5, column=0)
-        l1 = []
-        for i in db.fetch("categories", "category"):
-            l1.append(i[0])
+        l1 = [i[0] for i in db.fetch("categories", "category")]
         comboC = ttk.Combobox(frame3a, state="readonly", values=l1)
         comboC.grid(row=5, column=1)
         ttk.Label(frame3a, text="Zdjęcia: ").grid(row=6, column=0)
         images = tk.Button(frame3a, width=8, background=menu_color, text="Wybierz", relief=tk.SOLID, borderwidth=1,
-                           activebackground=active_color, command=lambda: addImage(frame, button))
+                           activebackground=active_color, command=addImage)
         images.grid(row=6, column=1)
         button = tk.Button(frame3a, width=8, background=menu_color, text="Dodaj", relief=tk.SOLID, borderwidth=1,
                            activebackground=active_color,
@@ -160,13 +137,9 @@ class Main:
         # EDYTUJ
         frame3b = tk.Frame(frame3, bg="white", relief=tk.RIDGE, borderwidth=1)
         frame3b.grid(row=1, column=0, pady=5, padx=5)
-        # frame3b.grid_propagate(False)
         ttk.Label(frame3b, text="Edytuj", foreground=menu_color).grid(row=0, column=0, sticky="w")
         ttk.Label(frame3b, text="Produkt: ").grid(row=1, column=0)
-        l = []
-        for i in db.fetch("product", "productName"):
-            l.append(i[0])
-        l.sort()
+        l = sorted(i[0] for i in db.fetch("product", "productName"))
         comboPE = ttk.Combobox(frame3b, state="readonly", values=l)
         comboPE.grid(row=1, column=1)
         button = tk.Button(frame3b, width=8, background=menu_color, activebackground=active_color, relief=tk.SOLID,
@@ -177,7 +150,6 @@ class Main:
         # USUŃ
         frame3c = tk.Frame(frame3, bg="white", relief=tk.RIDGE, borderwidth=1)
         frame3c.grid(row=2, column=0, pady=5, padx=5)
-        # frame3c.grid_propagate(False)
         ttk.Label(frame3c, text="Usuń", foreground=menu_color).grid(row=0, column=0, sticky="w")
         ttk.Label(frame3c, text="Produkt: ").grid(row=1, column=0)
         comboPD = ttk.Combobox(frame3c, state="readonly", values=l)
@@ -191,19 +163,15 @@ class Main:
         frame4.grid(row=0, column=1, sticky="nwse")
 
         # DODAJ
-        def insert_localization(location_to_save):
-            db.save_location(location_to_save.get())
-
         frame4a = tk.Frame(frame4, bg="white", relief=tk.RIDGE, borderwidth=1)
-        # frame4a.grid_propagate(False)
         frame4a.grid(row=0, column=0, pady=5, padx=5)
         ttk.Label(frame4a, text="Dodaj", foreground=menu_color).grid(row=0, column=0, sticky="w")
         ttk.Label(frame4a, text="Lokalizacja: ").grid(row=1, column=0)
-        location = ttk.Entry(frame4a, textvariable=tk.StringVar())
+        location = ttk.Entry(frame4a)
         location.grid(row=1, column=1)
         button = tk.Button(frame4a, width=8, background=menu_color, text="Dodaj", activebackground=active_color,
                            relief=tk.SOLID,
-                           borderwidth=1, command=lambda: insert_localization(location))
+                           borderwidth=1, command=lambda: db.save_location(location.get()))
         button.grid(row=2, column=1)
 
         # EDYTUJ
@@ -211,10 +179,7 @@ class Main:
         frame4b.grid(row=1, column=0, pady=5, padx=5)
         ttk.Label(frame4b, text="Edytuj", foreground=menu_color).grid(row=0, column=0, sticky="w")
         ttk.Label(frame4b, text="Lokalizacja: ").grid(row=1, column=0)
-        l3 = []
-        for i in db.fetch("localizations", "localization"):
-            l3.append(i[0])
-        l3.sort()
+        l3 = sorted(i[0] for i in db.fetch("localizations", "localization"))
         comboLE = ttk.Combobox(frame4b, state="readonly", values=l3)
         comboLE.grid(row=1, column=1)
         button = tk.Button(frame4b, width=8, background=menu_color, activebackground=active_color, relief=tk.SOLID,
@@ -252,12 +217,11 @@ class Main:
             btn = tk.Button(frame, text=text, background=menu_color, fg=font_color,
                             font=('MS Reference Sans Serif', 13), relief=tk.SUNKEN, borderwidth=0,
                             activebackground=menu_color,
-                            command=lambda f=frame_target: raise_frame(f))
+                            command=frame_target.tkraise)
             btn.grid(row=2 + idx, column=0, pady=5, sticky='nwe')
 
         root.grid_columnconfigure(1, weight=1)
 
-        root.protocol("WM_DELETE_WINDOW", root.destroy)
         root.mainloop()
 
 

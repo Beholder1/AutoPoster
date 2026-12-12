@@ -2,6 +2,7 @@ import os
 import random
 import sys
 import time
+import traceback
 
 from selenium import webdriver
 from selenium.common.exceptions import WebDriverException
@@ -25,19 +26,37 @@ class BaseScript:
     def start_driver(self, profile: str = None):
         options = self.get_options(profile)
         driver = webdriver.Chrome(options=options)
-        real = None
+        # Przełącz się na pierwsze okno, które faktycznie odpowiada.
         for handle in driver.window_handles:
             try:
                 driver.switch_to.window(handle)
                 driver.get_window_size()
-                real = handle
                 break
             except WebDriverException:
                 continue
-        if real is None:
-            return driver
-        driver.switch_to.window(real)
         return driver
+
+    def run_for_accounts(self, accounts, action, error_message: str):
+        """Dla każdego konta (w losowej kolejności) otwiera jego profil Chrome, loguje się
+        i wywołuje action(driver, account). Konto trafia na listę błędów, gdy action rzuci
+        wyjątek albo zwróci False. Przeglądarka jest zawsze zamykana."""
+        random.shuffle(accounts)
+        accounts_with_errors = []
+        for account in accounts:
+            driver = self.start_driver(self.db.get_or_create_profile(account, self.PROFILES_DIR))
+            try:
+                if self.facebook_login(driver, account) and action(driver, account) is False:
+                    accounts_with_errors.append(account)
+            except BaseException:
+                accounts_with_errors.append(account)
+                print(traceback.format_exc())
+            finally:
+                try:
+                    driver.quit()
+                except Exception:
+                    pass
+        if accounts_with_errors:
+            print(error_message, accounts_with_errors)
 
     def get_options(self, profile: str = None):
         options = ChromeOptions()
@@ -60,7 +79,6 @@ class BaseScript:
         options.add_experimental_option("prefs", {
             "profile.default_content_setting_values.notifications": 2
         })
-        print(options.arguments)
         return options
 
     def facebook_login(self, driver, account_name):

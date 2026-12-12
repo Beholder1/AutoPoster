@@ -23,14 +23,13 @@ class RefreshPage:
         ttk.Checkbutton(self.refresh_page, variable=self.to_end_var).grid(row=2, column=1, sticky="w")
 
         def choose_next_step(skip_choosing_accounts: bool):
-            if skip_choosing_accounts:
-                accounts = []
-                for i in db.fetch("parts", "name"):
-                    accounts.append(i[0])
+            def run(accounts):
                 refreshScript.RefreshScript(db, accounts, self.to_end_var.get())
+
+            if skip_choosing_accounts:
+                run([i[0] for i in db.fetch("parts", "name")])
             else:
-                chooseAccounts.ChooseAccountsForRefresh(db, int(number_of_accounts.get()),
-                                                        self.to_end_var.get())
+                chooseAccounts.ChooseAccounts(db, int(number_of_accounts.get()), run)
 
         run_button = tk.Button(self.refresh_page, background=menu_color, width=8, text="Uruchom",
                                activebackground=active_color, relief=tk.SOLID, borderwidth=1,

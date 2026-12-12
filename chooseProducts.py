@@ -1,5 +1,6 @@
+import re
 import tkinter as tk
-from tkinter import ttk
+from tkinter import messagebox, ttk
 
 from script import mainScript
 
@@ -22,10 +23,7 @@ class ChooseProducts:
         frame = tk.Frame(root, background='#FCFCFF')
         frame.grid(row=0, column=0)
 
-        l = []
-        for i in self.db.fetch("product", "productName"):
-            l.append(i[0])
-        l.sort()
+        l = sorted(i[0] for i in self.db.fetch("product", "productName"))
         i = 1
         combos = []
         entries = []
@@ -59,24 +57,42 @@ class ChooseProducts:
                 i += 1
 
         def products_get():
-            products = []
             if only_one:
-                j = 0
-                while j < number_of_products:
-                    products.append(combo1.get())
-                    j += 1
-            else:
-                for combo in combos:
-                    products.append(combo.get())
-            return products
+                return [combo1.get()] * number_of_products
+            return [combo.get() for combo in combos]
 
-        def images_get():
+        def images_get(products):
+            # Numery zdjęć rozdzielone przecinkami (tolerujemy też spacje i średniki).
+            # Zwraca None i pokazuje komunikat, gdy któryś wpis jest błędny.
             images = []
-            for entry in entries:
-                images.append(list(entry.get().split(",")))
+            for index, entry in enumerate(entries):
+                label = "Produkt " + str(index + 1)
+                if not products[index]:
+                    messagebox.showerror("Błąd", label + ": nie wybrano produktu.", parent=root)
+                    return None
+                parts = [p for p in re.split(r"[,;\s]+", entry.get().strip()) if p]
+                if not parts:
+                    messagebox.showerror("Błąd", label + ": podaj numery zdjęć, np. 1,2,3.", parent=root)
+                    return None
+                available = self.db.count_all_images_by_product(products[index])
+                for part in parts:
+                    if not part.isdigit() or not 1 <= int(part) <= available:
+                        messagebox.showerror(
+                            "Błąd",
+                            label + ": niepoprawny numer zdjęcia '" + part + "'.\n"
+                            "Podaj numery od 1 do " + str(available) + " rozdzielone przecinkami, np. 1,2,3.",
+                            parent=root)
+                        return None
+                images.append(parts)
             return images
 
+        def run():
+            products = products_get()
+            images = images_get(products)
+            if images is None:
+                return
+            open_script(hide, accounts, products, images)
+
         button = tk.Button(frame, text="Uruchom", background=menu_color, activebackground=active_color, relief=tk.SOLID,
-                           borderwidth=1,
-                           command=lambda: open_script(hide, accounts, products_get(), images_get()))
+                           borderwidth=1, command=run)
         button.grid(row=number_of_products + 1, column=1)
