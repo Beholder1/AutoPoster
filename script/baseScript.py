@@ -1,5 +1,6 @@
 import os
 import random
+import shutil
 import sys
 import time
 import traceback
@@ -18,6 +19,22 @@ else:
 
 class BaseScript:
     PROFILES_DIR = os.path.join(PROJECT_ROOT, 'profiles')
+
+    # Katalogi cache w profilu Chrome (względem katalogu profilu). Chrome odbudowuje je sam,
+    # a sesja logowania (Default/Network/Cookies, Local State) zostaje nietknięta.
+    CACHE_DIRS = (
+        os.path.join('Default', 'Cache'),
+        os.path.join('Default', 'Code Cache'),
+        os.path.join('Default', 'GPUCache'),
+        os.path.join('Default', 'Download Service'),
+        os.path.join('Default', 'DawnWebGPUCache'),
+        os.path.join('Default', 'DawnGraphiteCache'),
+        'optimization_guide_model_store',
+        'ShaderCache',
+        'GrShaderCache',
+        'GraphiteDawnCache',
+        'component_crx_cache',
+    )
 
     def __init__(self, db):
         self.db = db
@@ -43,7 +60,8 @@ class BaseScript:
         random.shuffle(accounts)
         accounts_with_errors = []
         for account in accounts:
-            driver = self.start_driver(self.db.get_or_create_profile(account, self.PROFILES_DIR))
+            profile = self.db.get_or_create_profile(account, self.PROFILES_DIR)
+            driver = self.start_driver(profile)
             try:
                 if self.facebook_login(driver, account) and action(driver, account) is False:
                     accounts_with_errors.append(account)
@@ -55,8 +73,16 @@ class BaseScript:
                     driver.quit()
                 except Exception:
                     pass
+                self.clear_profile_cache(profile)
         if accounts_with_errors:
             print(error_message, accounts_with_errors)
+
+    def clear_profile_cache(self, profile: str):
+        """Usuwa cache przeglądarki z profilu (po zamknięciu Chrome), żeby profile nie rosły."""
+        if not profile:
+            return
+        for cache_dir in self.CACHE_DIRS:
+            shutil.rmtree(os.path.join(self.PROFILES_DIR, profile, cache_dir), ignore_errors=True)
 
     def get_options(self, profile: str = None):
         options = ChromeOptions()
